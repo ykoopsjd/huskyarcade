@@ -553,9 +553,9 @@ class Heat {
 
 // ---------- targets, hidden medals ----------
 const Goals = (() => {
-  const G = { surf: ['10 / 10 right', '7,000'], dance: ['9,000', '50,000'], hurdles: ['1st', '1st'], hoops: ['35', '28'], penalty: ['a win', 'a win'], rowing: ['1st', '1st'], golf: ['4 under par', '2 under par'], tkd: ['a win', 'a win'], tennis: ['a win', 'a win'] };
+  const G = { surf: ['10 / 10 right', '7,000'], dance: ['9,000', '50,000'], hurdles: ['1st', '1st'], hoops: ['35', '28'], tr_bowl: ['150', '160'], pong: ['win by 8', 'win by 6'], hrd: ['9 home runs', '8 home runs'], rowing: ['1st', '1st'], golf: ['4 under par', '2 under par'], tkd: ['a win', 'a win'], tennis: ['a win', 'a win'] };
   // the hidden Husky Medal sits above gold (game mode)
-  const H = { surf: v => v >= 10000, dance: v => v >= 65000, hurdles: v => v <= 19.1, hoops: v => v >= 33, penalty: v => v >= 5, rowing: v => v <= 54, golf: v => v <= -5, tkd: v => v >= 14, tennis: v => v >= 7 };
+  const H = { surf: v => v >= 10000, dance: v => v >= 65000, hurdles: v => v <= 19.1, hoops: v => v >= 33, tr_bowl: v => v >= 230, pong: v => v >= 10, hrd: v => v >= 12, rowing: v => v <= 54, golf: v => v <= -5, tkd: v => v >= 14, tennis: v => v >= 7 };
   const NUM = { surf: 7000, hoops: 26, dance: 50000 };
   const gold = (ev, mode) => { const i = eventInfo(ev); if (i && i.gold) return i.gold; if (mode === 'game' && NUM[ev]) return Rules.lines([NUM[ev]])[0].toLocaleString(); if (mode === 'game' && ev === 'golf') return `${[1, 2, 3][Rules.diff]} under par`; return G[ev] ? G[ev][mode === 'game' ? 1 : 0] : ''; };
   // study mode: a gold with every question right
@@ -708,11 +708,13 @@ const EVENTS = [
   { id: 'dance', title: 'Dance Battle', icon: '🕺', cls: () => DanceGame, better: 'high', fmt: v => `${(+v).toLocaleString()} pts` },
   { id: 'hurdles', title: 'Hurdles', icon: '🏃', cls: () => HurdleGame, better: 'low', fmt: v => U.fmtTime(v) },
   { id: 'hoops', title: 'Basketball', icon: '🏀', cls: () => HoopsGame, better: 'high', fmt: v => `${v} pts` },
-  { id: 'penalty', title: 'Penalty Shootout', icon: '⚽', cls: () => PenaltyGame, better: 'high', fmt: v => `${v > 0 ? '+' : ''}${v} goals` },
   { id: 'rowing', title: 'Rowing', icon: '🚣', cls: () => RowingGame, better: 'low', fmt: v => U.fmtTime(v) },
   { id: 'golf', title: 'Golf', icon: '⛳', cls: () => GolfGame, better: 'low', fmt: v => +v === 0 ? 'even par' : +v < 0 ? `${-v} under par` : `${v} over par` },
   { id: 'tkd', title: 'Taekwondo', icon: '🥋', cls: () => TkdGame, better: 'high', fmt: v => `${v > 0 ? '+' : ''}${v} margin` },
-  { id: 'tennis', title: 'Tennis', icon: '🎾', cls: () => TennisGame, better: 'high', fmt: v => `${v > 0 ? '+' : ''}${v} margin` }
+  { id: 'tennis', title: 'Tennis', icon: '🎾', cls: () => TennisGame, better: 'high', fmt: v => `${v > 0 ? '+' : ''}${v} margin` },
+  { id: 'tr_bowl', title: 'Bowling', icon: '🎳', cls: () => PinBowl, better: 'high', fmt: v => `${v}` },
+  { id: 'pong', title: 'Ping Pong', icon: '🏓', cls: () => PingPong, better: 'high', fmt: v => `${v > 0 ? '+' : ''}${v} margin` },
+  { id: 'hrd', title: 'Home Run Derby', icon: '⚾', cls: () => HRDerby, better: 'high', fmt: v => `${v} HR` }
 ];
 const ALL_SPORTS = { id: 'grand', title: 'Grand Championship', icon: '🏆', better: 'high', fmt: v => `${v} pts` };
 // More games: not part of the championship. mode fixes how they are played.
@@ -721,7 +723,7 @@ const BONUS = [
   { id: 'ans_arch', title: 'Answer Archery', icon: '🎯', group: 'ANSWER', desc: 'Shoot the right answer', mode: 'school', cls: () => AnswerArchery, better: 'high', fmt: pts, gold: '10 / 10 right' },
   { id: 'tr_balloon', title: 'Balloon Serve', icon: '🎈', group: 'TRAINING', desc: 'Pop balloons with serves', mode: 'game', cls: () => BalloonServe, better: 'high', fmt: pts, gold: '55' },
   { id: 'tr_board', title: 'Board Breaker', icon: '🥋', group: 'TRAINING', desc: 'Time your kick', mode: 'game', cls: () => BoardBreaker, better: 'high', fmt: v => `${v} boards`, gold: '64' },
-  { id: 'tr_bowl', title: 'Bowling', icon: '🎳', group: 'TRAINING', desc: '10 frames, strikes and spares', mode: 'game', cls: () => PinBowl, better: 'high', fmt: v => `${v}`, gold: '170' }
+  { id: 'pong_rally', title: 'Ping Pong Rally', icon: '🏓', group: 'TRAINING', desc: 'Endless rally, it keeps speeding up', mode: 'game', cls: () => PongRally, better: 'high', fmt: v => `${v} hits`, gold: '60' }
 ];
 const eventInfo = id => EVENTS.find(e => e.id === id) || (id === 'grand' ? ALL_SPORTS : BONUS.find(e => e.id === id) || null);
 // Current rules. diff: 0 Easy, 1 Medium, 2 Hard (Free Play is always Medium). campaign: no hearts in surfing.
@@ -3383,6 +3385,8 @@ Gfx.hudBox = function (ctx, x, y, w, h) { ctx.fillStyle = 'rgba(16,10,32,0.72)';
 // A question flagged for the exam (q.exam) gets a gold sparkling box and a chime.
 // True/False uses ◀ = True, ▶ = False. After a class question the explanation stays up
 // until SPACE (or Enter / click); the game is frozen meanwhile (see Quiz.holding).
+// live: true + onPick: the game hears the answer the moment it's picked and keeps playing while the explanation is up
+// (basketball shoots right away); onAnswer still comes after SPACE.
 const Quiz = (() => {
   const el = document.getElementById('qpanel');
   const DIRS = ['up', 'left', 'right', 'down'];
@@ -3407,7 +3411,7 @@ const Quiz = (() => {
     q.time = timer;
     const myToken = ++token; hold = null;
     const dirs = dirsFor(q);
-    active = { q, dirs, sel: -1, onAnswer: opts.onAnswer, timer, tLeft: timer, locked: false, t0: performance.now(), token: myToken, minT: opts.noGuess ? Questions.minTime(q) : 0 };
+    active = { q, dirs, sel: -1, alias: opts.alias || null, onPick: opts.onPick || null, live: !!opts.live, onAnswer: opts.onAnswer, timer, tLeft: timer, locked: false, t0: performance.now(), token: myToken, minT: opts.noGuess ? Questions.minTime(q) : 0 };
     const meta = `<div class="qmeta"><span class="tier">${stars(q.tier)} ${Questions.TIER_NAMES[q.tier]}</span>${q.review ? '<span class="rev">↺ REVIEW</span>' : ''}${q.exam ? '<span class="examtag">⭐ PROF FLAGGED</span>' : ''}${opts.label ? `<span>${U.esc(opts.label)}</span>` : ''}${opts.reward ? `<span>${U.esc(opts.reward)}</span>` : ''}${q.kind === 'math' && q.topic ? `<span class="course">${U.esc(q.topic)}</span>` : ''}${q.kind !== 'math' && q.course ? `<span class="course">${U.esc(q.course)}${q.topic ? ' · ' + U.esc(q.topic) : ''}</span>` : ''}</div>`;
     const html = q.kind === 'cogat'; // CogAT choices are pictures (trusted HTML from js/cogat.js)
     const btn = (i) => isList(q) ? `<button class="choice opt" data-i="${i}"><span class="arrow">${dirs[i]}<small>${i + 1}</small></span><span class="val">${U.esc(q.choices[i])}</span></button>` : `<button class="choice ${dirs[i]}" data-i="${i}"><span class="arrow">${ARROWS[dirs[i]]}</span><span class="val">${html ? q.choices[i] : q.kind === 'math' ? MathGen.html(q.choices[i]) : U.esc(q.choices[i])}</span></button>`;
@@ -3441,6 +3445,7 @@ const Quiz = (() => {
     Sound.sfx(correct ? 'correct' : 'wrong');
     const result = { correct, tooFast, tier: q.tier, timedOut: !!timedOut, elapsed: (performance.now() - a.t0) / 1000, q };
     listeners.forEach(fn => fn(result));
+    if (a.onPick) a.onPick(result);
     if (q.kind === 'math' && !correct) q.explanation = Tips.forQ(q);
     if (q.kind !== 'math' || !correct) {
       // show the explanation and wait for SPACE
@@ -3453,7 +3458,7 @@ const Quiz = (() => {
       const ex = el.querySelector('.qexplain'); ex.innerHTML = `<div>${head}</div>${lines.join('')}<div class="qcont">press <span class="kbd">SPACE</span> to continue</div>`;
       el.querySelector('.qbox').classList.add('explaining');
       const tm = el.querySelector('.qtimer'); if (tm) tm.remove();
-      hold = { a, result, t: performance.now() };
+      hold = { a, result, t: performance.now(), live: a.live };
       return;
     }
     setTimeout(() => {
@@ -3470,6 +3475,7 @@ const Quiz = (() => {
   function key(e) {
     if (hold) { if (e.key === ' ' || e.key === 'Enter') { if (!e.repeat) cont(); return true; } return e.key in KEYDIR; }
     if (!active || active.locked) return false;
+    if (active.alias && active.alias[e.key]) e = { key: active.alias[e.key], repeat: e.repeat };
     if (/^[1-8]$/.test(e.key) && q().kind !== 'math' && +e.key <= q().choices.length) { if (!e.repeat) answer(+e.key - 1, false); return true; }
     if (isList(q())) {
       const n = q().choices.length, cols = el.querySelector('.tq.list.short') ? 4 : 2, mv = { ArrowUp: -cols, ArrowDown: cols, ArrowLeft: -1, ArrowRight: 1 }[e.key];
@@ -3486,7 +3492,7 @@ const Quiz = (() => {
     const f = el.querySelector('.qtimer-fill'); if (f) f.style.width = Math.max(0, active.tLeft / active.timer * 100) + '%';
     if (active.tLeft <= 0) answer(-1, true);
   }
-  const api = { demo: null, report: r => listeners.forEach(fn => fn(r)), ask, hide, onResult: fn => listeners.push(fn), key, update, get active() { return !!active && !active.locked; }, get holding() { return !!hold; }, get timeLeft() { return active ? active.tLeft : 0; }, get question() { return active ? active.q : null; }, get list() { return !!active && isList(active.q); } };
+  const api = { demo: null, report: r => listeners.forEach(fn => fn(r)), ask, hide, onResult: fn => listeners.push(fn), key, update, get active() { return !!active && !active.locked; }, get holding() { return !!hold; }, get holdLive() { return !!hold && !!hold.live; }, get timeLeft() { return active ? active.tLeft : 0; }, get question() { return active ? active.q : null; }, get list() { return !!active && isList(active.q); } };
   return api;
 })();
 
@@ -3531,8 +3537,9 @@ const UI = (() => {
     const ev = el => el && el.dataset.ev, at = id => list.find(x => x.dataset.ev === id), act = a => list.find(x => x.dataset.action === a);
     const rowOf = el => { const r = el.getBoundingClientRect(); return list.filter(x => { const q = x.getBoundingClientRect(); return q.top < r.bottom - 4 && q.bottom > r.top + 4; }).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left); };
     if (k === 'ArrowLeft' || k === 'ArrowRight') { const row = rowOf(cur), i = row.indexOf(cur) + (k === 'ArrowLeft' ? -1 : 1); return row[i] || cur; }
-    if (k === 'ArrowDown' && ['golf', 'tkd', 'tennis'].includes(ev(cur))) { downFrom = ev(cur); const right = ev(cur) === 'tennis' || (ev(cur) === 'tkd' && cameFrom === 'tennis'); return act(right ? 'to-players' : 'records'); }
-    if (k === 'ArrowUp' && ['records', 'to-players'].includes(cur.dataset.action)) return at(downFrom || (cur.dataset.action === 'records' ? 'golf' : 'tennis'));
+    /* down from the bottom row of events: Records (left half) or Change Athlete (right half) */
+    if (k === 'ArrowDown' && ev(cur)) { const r = cur.getBoundingClientRect(), evs = list.filter(x => x.dataset.ev); if (!evs.some(x => x.getBoundingClientRect().top > r.bottom - 4)) { downFrom = ev(cur); const xs = evs.map(x => { const q = x.getBoundingClientRect(); return q.left + q.width / 2; }), mid = (Math.min(...xs) + Math.max(...xs)) / 2; return act(r.left + r.width / 2 > mid + 1 ? 'to-players' : 'records') || cur; } }
+    if (k === 'ArrowUp' && ['records', 'to-players'].includes(cur.dataset.action)) { const evs = list.filter(x => x.dataset.ev); return at(downFrom) || evs[evs.length - 1]; }
     if (k === 'ArrowDown' && ['records', 'to-players'].includes(cur.dataset.action)) return cur;
     return null;
   }
@@ -3690,17 +3697,20 @@ const UI = (() => {
   const CONTROLS = {
     ans_arch: { study: [['◀ ▶ ▲ ▼', 'Aim'], ['SPACE', 'Shoot the right answer']] }, ans_surf: { study: [['◀ ▶', 'Surf through the right answer']] },
     surf_tt: { game: [['◀ ▶', 'Carve'], ['▼', 'Straight down (fastest)'], ['SPACE', 'Turbo when full']] }, surf_sl: { game: [['◀ ▶', 'Carve through the gates'], ['▼', 'Straight down'], ['', 'Missed gate = +3 s']] },
-    tr_balloon: { game: [['◀ ▶ ▲ ▼', 'Aim'], ['SPACE', 'Serve']] }, tr_board: { game: [['SPACE', 'Kick when the bar is green']] }, tr_bowl: { game: [['SPACE', 'Set the aim, then the power']] },
+    tr_balloon: { game: [['◀ ▶ ▲ ▼', 'Aim'], ['SPACE', 'Serve']] }, tr_board: { game: [['SPACE', 'Kick when the bar is green']] }, tr_bowl: { study: [ANSWER, ['', 'A question before each frame · right = calm meters, wrong = fast meters'], ['SPACE', 'Set the aim, the power, then the spin']], game: [['SPACE', 'Set the aim, then the power, then the spin'], ['', 'Spin: middle = into the pocket · left = too much (hooks left) · right = not enough (drifts right)']] },
+    pong: { study: [['▲ ◀ ▶ ▼', 'Pick the answer the moment they hit'], ['', 'The ball goes to the right answer: right = you smash it, wrong = it gets past you']], game: [['▲ ◀ ▶ ▼  or  Q A P L', 'Top-left · bottom-left · top-right · bottom-right'], ['', 'Hit the zone the ball comes to, right as the ring closes'], ['', 'First to 11']] },
+    pong_rally: { game: [['▲ ◀ ▶ ▼  or  Q A P L', 'Top-left · bottom-left · top-right · bottom-right'], ['', 'Keep the rally going. It speeds up · 3 misses and it ends']] },
+    hrd: { study: [['▲ ◀ ▶ ▼', 'Pick the answer as the pitch leaves his hand'], ['', 'The pitch comes to the right answer: right = home run, wrong = swing and miss']], game: [['▲ ◀ ▶ ▼  or  Q A P L', 'Swing at the top-left · bottom-left · top-right · bottom-right corner'], ['', 'Swing right as the ball gets there · 10 outs, anything but a homer is an out']] },
     surf: { study: [ANSWER, ['', 'Right answers dodge everything']], game: [['◀ ▶', 'Carve left / right'], ['▼', 'Point straight down (fastest)'], ['SPACE', 'Turbo when the meter is full'], ['◀ ▶ ▲ ▼', 'In the air: tricks. Repeats pay less'], ['SPACE', 'In the air with full turbo: super trick']] },
     dance: { study: [ANSWER, ['', 'Right answers are moves · harder questions, bigger moves']], game: [['◀ ▼ ▲ ▶', 'Hit the arrows on the beat · every hit is a move'], ['', 'Perfect 100 · Good 50 · combos multiply up to ×2.5'], ['', 'Hold the long ones · fill the hype meter for bigger moves'], ['SPACE', 'Freeze when the bar is full: double points']] },
     hurdles: { study: [ANSWER], game: [['◀ ▶', 'Steady rhythm to run'], ['SPACE', 'Jump on the green strip. Red hurdles are taller'], ['', 'Go fast off the gun, not before it']] },
     hoops: { study: [ANSWER], game: [['SPACE', 'Hold to shoot, let go on the green line'], ['', 'Every spot has its own shot speed'], ['', 'Last ball of a rack: money ball, 2 pts. Deep: 3 pts']] },
-    penalty: { study: [ANSWER, ['', 'Right answers score your kicks and make your saves']], game: [['MOUSE or ▲ ◀ ▶ ▼', 'Aim at the goal'], ['CLICK or SPACE', 'Hold for power, let go to kick (too much goes over)'], ['IN GOAL', 'Move the glove where you think it\'s going. You dive when they kick. Watch which way they lean'], ['', '5 kicks each, then sudden death']] },
+    penalty_old: { study: [ANSWER, ['', 'Right answers score your kicks and make your saves']], game: [['MOUSE or ▲ ◀ ▶ ▼', 'Aim at the goal'], ['CLICK or SPACE', 'Hold for power, let go to kick (too much goes over)'], ['IN GOAL', 'Move the glove where you think it\'s going. You dive when they kick. Watch which way they lean'], ['', '5 kicks each, then sudden death']] },
     rowing: { study: [ANSWER], game: [['SPACE', 'Pull when the oar hits the green'], ['▲', 'Hold to sprint (uses stamina)']] },
     golf: { study: [ANSWER, ['', 'Every putt is a question · right answers find the cup']], game: [['MOUSE or ◀ ▶', 'Aim (hold SHIFT with ◀ ▶ for fine aim)'], ['CLICK or SPACE', 'Hold: the power goes up and down. Let go at the right power'], ['', 'Walls and bumpers bounce · sand slows · water costs a stroke'], ['', 'Too fast and the ball skips over the cup']] },
     tkd: { study: [ANSWER], game: [['W A S D', 'Move. W jump, S crouch, hold away = block. Double tap A or D = dash'], ['U  I', 'Light punch · heavy punch (LP · HP)'], ['J  K', 'Light kick · heavy kick (LK · HK)'], ['', 'S, S+D, D + punch: Husky Blast (air ok)'], ['', 'D, S, S+D + punch: Rainier Riser'], ['', 'S, S+A, A + kick: Flying Spin Kick (air ok)'], ['', 'S, S+D, D + kick: Axe Kick'], ['', 'Super: S, S+D, D + U I  or  S, S+A, A + J K'], ['', 'Throw: close, hold D + I or K (also in the air)'], ['M', 'All moves']] },
     tennis: { study: [ANSWER], game: [['◀ ▶ ▲ ▼', 'Move (the shadow shows where the ball is)'], ['SPACE', 'Swing · serve: toss, then hit in the green'], ['', 'Near the net: volley and smash'], ['Z X', 'Lob · drop shot'], ['C V', 'Power shot · hold for slow motion']] },
-    grand: { study: [['', 'All 8 events back to back vs. 7 countries'], ['', 'Points by place: 1st 10 · 2nd 8 · 3rd 6 ...'], ['', 'Top 3 overall reach the podium']], game: [['', 'All 8 events back to back vs. 7 countries'], ['', 'Points by place: 1st 10 · 2nd 8 · 3rd 6 ...'], ['', 'Top 3 overall reach the podium']] }
+    grand: { study: [['', 'All 10 events back to back vs. 7 countries'], ['', 'Points by place: 1st 10 · 2nd 8 · 3rd 6 ...'], ['', 'Top 3 overall reach the podium']], game: [['', 'All 10 events back to back vs. 7 countries'], ['', 'Points by place: 1st 10 · 2nd 8 · 3rd 6 ...'], ['', 'Top 3 overall reach the podium']] }
   };
   // controller help (game mode). Study mode: the D-pad answers.
   const PAD_HELP = {
@@ -3708,7 +3718,7 @@ const UI = (() => {
     dance: 'D-pad or □ ✕ △ ○ hit the arrows · L1 / R1 freeze', hurdles: '□ ○ (or L1 R1) run · ✕ jump', hoops: 'hold ✕, let go to shoot', hoops_moon: 'hold ✕, let go to shoot',
     penalty: 'D-pad aim / move the glove · hold ✕ for power', rowing: '✕ pull · hold R1 to sprint', golf: 'D-pad aim · hold L1 for fine aim · hold ✕ for power',
     tkd: 'D-pad move · □ △ punch · ✕ ○ kick', tennis: 'D-pad move · ✕ swing · □ lob · △ drop · ○ power · hold R1 slow-mo',
-    ans_arch: 'D-pad aim · ✕ shoot', tr_balloon: 'D-pad aim · ✕ serve', tr_board: '✕ kick', tr_bowl: '✕ set the aim, then the power'
+    ans_arch: 'D-pad aim · ✕ shoot', tr_balloon: 'D-pad aim · ✕ serve', tr_board: '✕ kick', tr_bowl: '✕ set the aim, the power, then the spin', pong: 'D-pad, △ □ ○ ✕ or L1 L2 R1 R2 = the 4 zones', pong_rally: 'D-pad, △ □ ○ ✕ or L1 L2 R1 R2 = the 4 zones', hrd: 'D-pad, △ □ ○ ✕ or L1 L2 R1 R2 = the 4 corners'
   };
   function eventIntro(ev, startAction, mode) {
     const info = eventInfo(ev); if (info.mode) mode = info.mode; const m = mode === 'game' ? 'game' : 'study';
@@ -4765,7 +4775,7 @@ class DanceGame extends EventBase {
     if (P === 'ready') { if (this.pt > 2.2) this.go(); return; }
     if (P === 'count') { const c = 3 - Math.floor(this.pt); if (c !== this.cd && c > 0) { this.cd = c; Sound.sfx('countdown'); } if (this.pt >= 3) { Sound.sfx('go'); this.startSong(); this.setPhase('dance'); } return; }
     if (P === 'quiz') {
-      if (!this.asked) { if (this.qIndex >= this.qs) { this.toJudges(); return; } this.asked = true; Quiz.ask({ label: `Question ${this.qIndex + 1} / ${this.qs}`, onAnswer: r => this.onAnswer(r) }); }
+      if (!this.asked) { if (this.qIndex >= this.qs) { this.toJudges(); return; } this.asked = true; Quiz.ask({ label: `Question ${this.qIndex + 1} / ${this.qs}`, position: 'top', onAnswer: r => this.onAnswer(r) }); /* top, so the dancer stays in view */ }
       return;
     }
     if (P === 'dance') {
@@ -4781,8 +4791,9 @@ class DanceGame extends EventBase {
   }
   toJudges() {
     this.setPhase('judges'); Quiz.hide();
-    const tot = this.hits.perfect + this.hits.good + this.hits.miss, acc = this.game ? (tot ? (this.hits.perfect + 0.5 * this.hits.good) / tot : 0) : this.hype / 100;
-    this.cards = this.judges.map((j, i) => U.clamp(Math.round((4 + 6 * acc + [0.2, -0.1, 0][i] + U.rand(-0.3, 0.3)) * 10) / 10, 1, 10));
+    const tot = this.hits.perfect + this.hits.good + this.hits.miss, acc = this.game ? (tot ? (this.hits.perfect + 0.5 * this.hits.good) / tot : 0) : this.correct / Math.max(1, this.qs);
+    /* every answer (or arrow) right = all 10s, none right = all 0s, in between the judges vary a little */
+    this.cards = this.judges.map((j, i) => acc >= 1 ? 10 : acc <= 0 ? 0 : U.clamp(Math.round((2 + 7.6 * acc + [0.2, -0.1, 0][i] + U.rand(-0.3, 0.3)) * 10) / 10, 0.5, 9.9));
   }
   grade(kind, lane) {
     this.hits[kind]++; const was = this.level;
@@ -4938,13 +4949,13 @@ class HoopsGame extends EventBase {
     this.st += dt; const S = this.state, sp = HOOP_SPOTS[this.spot];
     if (S === 'move') { const u = U.smooth(this.st / 0.9); this.ang = U.lerp(this.from.a, sp.a, u); this.rad = U.lerp(this.from.r, sp.deep ? HC.RD : HC.R3, u); if (this.st >= 0.9) { this.state = 'pickup'; this.st = 0; } }
     else if (S === 'pickup') { if (this.st >= 0.3) { this.state = 'hold'; this.st = 0; if (this.buffered && this.game) { this.buffered = false; this.rise(); } } }
-    else if (S === 'hold') { if (!this.game && !this.asked && this.balls.every(b => b.state !== 'fly' || this.timed)) { this.asked = true; const sh = this.shot; Quiz.ask({ label: `Shot ${this.si + 1} / ${this.shots.length} · ${sh.kind === 'deep' ? 'DEEP MONEY BALL 3 pts' : sh.kind === 'money' ? 'MONEY BALL 2 pts' : '1 pt'}`, onAnswer: r => this.onAnswer(r) }); } }
-    else if (S === 'rise') { this.meter = Math.min(1.12, this.meter + dt / (this.game ? this.shot.T : 0.45)); if (this.game ? this.meter >= 1.12 : this.meter >= 0.85) this.shoot(); this.lift = Math.max(0, (Math.min(1, this.meter) - 0.35) / 0.65) * 0.42; }
+    else if (S === 'hold') { if (!this.game && !this.asked && !Quiz.holding) { this.asked = true; const sh = this.shot; Quiz.ask({ label: `Shot ${this.si + 1} / ${this.shots.length} · ${sh.kind === 'deep' ? 'DEEP MONEY BALL 3 pts' : sh.kind === 'money' ? 'MONEY BALL 2 pts' : '1 pt'}`, live: true, onPick: r => this.onAnswer(r), onAnswer: () => { this.asked = false; } }); } }
+    else if (S === 'rise') { this.meter = Math.min(1.12, this.meter + dt / (this.game ? this.shot.T : 0.16)); if (this.game ? this.meter >= 1.12 : this.meter >= 0.85) this.shoot(); this.lift = Math.max(0, (Math.min(1, this.meter) - 0.35) / 0.65) * 0.42; }
     else if (S === 'air') { this.lift = Math.max(0, this.lift - dt * 1.3); if (this.st > 0.35 && this.lift <= 0) this.nextShot(); }
   }
   go() { this.setPhase('play'); Sound.sfx('go'); this.msg(this.game ? 'Hold SPACE, let go on the green line!' : 'Answer to shoot!', '#fff'); }
   rise() { this.state = 'rise'; this.st = 0; this.meter = 0; }
-  onAnswer(r) { this.asked = false; if (this.phase !== 'play') return; if (r.correct) this.correct++; this.studyResult = r.correct ? (r.tier >= 2 ? 'swish' : 'make') : U.pick(['short', 'long', 'left', 'right']); this.rise(); }
+  onAnswer(r) { if (this.phase !== 'play') return; if (r.correct) this.correct++; this.studyResult = r.correct ? (r.tier >= 2 ? 'swish' : 'make') : U.pick(['short', 'long', 'left', 'right']); this.rise(); }
   press() { if (this.phase === 'ready') { this.go(); return; } if (!this.game || this.phase !== 'play') return; if (this.state === 'hold') this.rise(); else if (this.state === 'pickup' || this.state === 'air' || this.state === 'move') this.buffered = true; }
   letGo() { this.buffered = false; if (this.game && this.state === 'rise') this.shoot(); }
   // green window around the line: money balls are tighter, the last 15 seconds are tighter, a hot streak is a little wider
@@ -7678,12 +7689,16 @@ const Pad = (() => {
   // Buttons: 0 ✕ · 1 ○ · 2 □ · 3 △ · 4 L1 · 5 R1 · 6 L2 · 7 R2
   const ARROWS = { u: 'ArrowUp', d: 'ArrowDown', l: 'ArrowLeft', r: 'ArrowRight' };
   const cls = f => { try { return f(); } catch (e) { return null; } };
+  // Ping Pong + Home Run Derby: △ □ ○ ✕ and L1 L2 R1 R2 are the 4 zones (top-left, bottom-left, top-right, bottom-right), like ▲ ◀ ▶ ▼
+  const ZONEKEYS = { dir: ARROWS, b: { 3: 'ArrowUp', 2: 'ArrowLeft', 1: 'ArrowRight', 0: 'ArrowDown', 4: 'ArrowUp', 6: 'ArrowLeft', 5: 'ArrowRight', 7: 'ArrowDown' } };
+  const zoneGame = g => { const a = cls(() => PingPong), b = cls(() => HRDerby); return (a && g instanceof a) || (b && g instanceof b); };
   const P1 = [
     [() => DanceGame, { dir: ARROWS, b: { 2: 'ArrowLeft', 0: 'ArrowDown', 3: 'ArrowUp', 1: 'ArrowRight', 4: ' ', 5: ' ', 6: ' ', 7: ' ' } }],
     [() => TennisGame, { dir: ARROWS, b: { 0: ' ', 2: 'z', 3: 'x', 1: 'c', 5: 'v', 7: 'v' } }],
     [() => HurdleGame, { dir: ARROWS, b: { 0: ' ', 2: 'ArrowLeft', 1: 'ArrowRight', 4: 'ArrowLeft', 5: 'ArrowRight' } }],
     [() => GolfGame, { dir: ARROWS, b: { 0: ' ', 4: 'Shift', 5: 'Shift', 6: 'Shift', 7: 'Shift' } }],
-    [() => RowingGame, { dir: ARROWS, b: { 0: ' ', 5: 'ArrowUp', 7: 'ArrowUp' } }]
+    [() => RowingGame, { dir: ARROWS, b: { 0: ' ', 5: 'ArrowUp', 7: 'ArrowUp' } }],
+    [() => PingPong, ZONEKEYS], [() => HRDerby, ZONEKEYS]
   ];
   const DEF_KEYS = { dir: ARROWS, b: { 0: ' ' } };
   const quizUp = () => typeof Quiz !== 'undefined' && (Quiz.active || Quiz.holding); // a question is up: D-pad answers / moves, ✕ picks or continues
@@ -7694,7 +7709,7 @@ const Pad = (() => {
     [() => RowingGame, g => g.p2, { dir: {}, b: { 0: 'w' } }]
   ];
   function keysFor(game, i) {
-    if (i === 0 && quizUp()) return DEF_KEYS;
+    if (i === 0 && quizUp()) return Quiz.active && !Quiz.list && zoneGame(game) ? ZONEKEYS : DEF_KEYS;
     if (i === 0) { for (const [c, m] of P1) { const C = cls(c); if (C && game instanceof C) return m; } return DEF_KEYS; }
     for (const [c, on, m] of P2) { const C = cls(c); if (C && game instanceof C && on(game)) return m; } return null;
   }
@@ -7743,7 +7758,7 @@ const Pad = (() => {
 
 </script>
 <script>/* js/grand.js */
-// Grand Championship: all 9 events back to back against 7 rival countries.
+// Grand Championship: every event back to back against 7 rival countries.
 // Every rival has a skill for the whole championship and gets their own result in every event.
 // Rivals raced on screen (hurdles, rowing, taekwondo, tennis) keep that exact result.
 // The difficulty (Easy / Medium / Hard) sets how good the rivals are. Points by place; highest total wins.
@@ -7763,10 +7778,12 @@ const Grand = (() => {
     surf: p => Math.round((sum(10, p, t => [0, 120, 545, 1250][t]) + U.rand(150, 900)) / 5) * 5,
     dance: p => Math.round(Math.min(100, sum(10, p, t => [0, 8, 10, 12.5][t])) * 100),
     hoops: p => sum(22, p, () => U.pick([1, 1, 1, 1, 2, 1.5])) | 0,
-    golf: p => Math.round(sum(6, p, t => [0, -0.5, -0.9, -1.4][t], () => 1.5) + U.rand(-0.5, 0.5))
+    golf: p => Math.round(sum(6, p, t => [0, -0.5, -0.9, -1.4][t], () => 1.5) + U.rand(-0.5, 0.5)),
+    tr_bowl: p => U.clamp(Math.round(sum(10, p, () => U.randInt(17, 26), () => U.randInt(6, 12)) + U.rand(0, 15)), 0, 300),
+    hrd: p => binom(10, p)
   };
   // game mode: [roughly a poor result, roughly a great result]
-  const GAME = { surf: [1200, 8600], dance: [15000, 62000], hoops: [5, 30], golf: [7, -4] };
+  const GAME = { surf: [1200, 8600], dance: [15000, 62000], hoops: [5, 30], golf: [7, -4], tr_bowl: [70, 190], hrd: [2, 11] };
   const DEC = {};
   function sample(ev, r) {
     const d = st.diff, n = gauss();
@@ -7796,10 +7813,10 @@ const Grand = (() => {
     const info = eventInfo(ev), low = info.better === 'low';
     const vals = {}; (res.field || []).forEach(f => { vals[f.code] = f.value; });
     const left = st.rivals.filter(r => !(r.code in vals));
-    if (ev === 'tkd' || ev === 'tennis' || ev === 'penalty') {
+    if (ev === 'tkd' || ev === 'tennis' || ev === 'pong') {
       // the other rivals play each other: one margin up, the same margin down
       const q = U.shuffle(left.slice());
-      while (q.length > 1) { const a = q.pop(), b = q.pop(); const top = ev === 'tkd' ? U.randInt(2, [8, 11, 14][st.diff]) : ev === 'penalty' ? U.randInt(1, 4) : U.randInt(2, [4, 5, 6][st.diff]); const aWins = Math.random() < 0.5 + 0.3 * (a.skill - b.skill); vals[a.code] = aWins ? top : -top; vals[b.code] = aWins ? -top : top; }
+      while (q.length > 1) { const a = q.pop(), b = q.pop(); const top = ev === 'tkd' ? U.randInt(2, [8, 11, 14][st.diff]) : ev === 'pong' ? U.randInt(2, [6, 8, 10][st.diff]) : U.randInt(2, [4, 5, 6][st.diff]); const aWins = Math.random() < 0.5 + 0.3 * (a.skill - b.skill); vals[a.code] = aWins ? top : -top; vals[b.code] = aWins ? -top : top; }
       if (q.length) vals[q[0].code] = U.randInt(-4, 4) || 2;
     } else if (low) {
       const got = Object.values(vals); const lo = got.length ? Math.min(...got) : res.value * 0.95, hi = got.length ? Math.max(...got) : res.value * 1.2;
@@ -7986,17 +8003,27 @@ class BoardBreaker extends EventBase {
 // 10-frame bowling: two balls a frame (pins you knock down stay down for the second ball), strikes and spares
 // score the usual way, and the 10th frame gets a bonus ball after a strike or spare. Perfect game = 300.
 class PinBowl extends EventBase {
-  start() { this.baseStart(); this.msgs = new MsgStack(480, 120, { max: 2, size: 22 }); this.fr = [[]]; this.mk = [[]]; this.fi = 0; this.score = 0; this.a = 0; this.p = 0; this.setPins(); }
+  start() { this.baseStart(); this.msgs = new MsgStack(480, 120, { max: 2, size: 22 }); this.fr = [[]]; this.mk = [[]]; this.fi = 0; this.score = 0; this.a = 0; this.p = 0; this.s = 0; this.k = 1; this.asked = -1; this.right = 0; this.setPins(); }
   setPins() { this.pins = []; for (let r = 0; r < 4; r++) for (let i = 0; i <= r; i++) this.pins.push({ x: 480 + (i - r / 2) * 54, y: 190 - r * 26, up: true, v: 0 }); this.ball = null; }
   standing() { this.pins = this.pins.filter(p => p.up); this.ball = null; } // the second ball: only the pins still up
-  go() { this.setPhase('aim'); Sound.sfx('go'); }
+  go() { this.setPhase('aim'); Sound.sfx('go'); this.ask(); }
+  /* study mode: a question before each frame. Right = calm meters this frame, wrong = fast meters */
+  ask() {
+    if (this.game) { this.k = 1 + this.fi * 0.05; return; }
+    if (this.asked === this.fi || this.fi > 9 || (this.fr[this.fi] || []).length) return;
+    this.asked = this.fi; this.setPhase('ask');
+    Quiz.ask({ label: `Frame ${this.fi + 1} / 10`, onAnswer: r => { if (r.correct) this.right++; this.k = r.correct ? 0.55 : 1.5; this.msg(r.correct ? 'Calm hands this frame' : 'Shaky hands this frame', r.correct ? '#7ad17a' : '#ff8a8a'); this.setPhase('aim'); } });
+  }
   // standard scoring: a strike adds the next two balls, a spare adds the next one
   static total(fr) { const r = fr.flat(); let t = 0, i = 0; const out = []; for (let f = 0; f < 10 && i < r.length; f++) { if (r[i] === 10) { if (r[i + 2] == null) break; t += 10 + r[i + 1] + r[i + 2]; i += 1; } else { if (r[i + 1] == null) break; if (r[i] + r[i + 1] === 10) { if (r[i + 2] == null) break; t += 10 + r[i + 2]; } else t += r[i] + r[i + 1]; i += 2; } out.push(t); } return out; }
   update(dt) {
     this.t += dt; this.pt += dt; this.msgs.update(dt); if (this.ended) return; if (this.phase === 'ready') { if (this.pt > 2) this.go(); return; } if (this.phase === 'done') { if (this.pt > 2.2) this.done(); return; }
-    if (this.phase === 'aim') this.a = Math.sin(this.pt * (2 + this.fi * 0.12)) * 0.34; if (this.phase === 'power') this.p = (Math.sin(this.pt * (4 + this.fi * 0.15) - 1.57) + 1) / 2;
-    if (this.phase === 'roll') { const b = this.ball; b.y -= b.v * dt; b.x += b.vx * dt; b.vx += b.curve * dt; for (const p of this.pins) if (p.up && Math.hypot(p.x - b.x, (p.y - b.y) * 1.4) < 34) { this.knock(p, b.v / 620); b.vx += (b.x - p.x) * 1.4; } if (b.y < 60 || this.pt > 3.2) this.rolled(); }
-    if (this.phase === 'rest' && this.pt > 1.4) this.next();
+    if (this.phase === 'ask') return;
+    const k = this.k || 1;
+    if (this.phase === 'aim') this.a = Math.sin(this.pt * 2.1 * k) * 0.34; if (this.phase === 'power') this.p = (Math.sin(this.pt * 4.2 * k - 1.57) + 1) / 2;
+    if (this.phase === 'spin') this.s = Math.sin(this.pt * 4.6 * k + 1.2);
+    if (this.phase === 'roll') { const b = this.ball; b.y -= b.v * dt; b.x += b.vx * dt; b.vx += b.curve * dt; for (const p of this.pins) if (p.up && Math.hypot(p.x - b.x, (p.y - b.y) * 1.4) < 34) { this.knock(p, b.v / 620); b.vx += (b.x - p.x) * 1.4; } this.chainStep(); if ((b.y < 60 && !(this.chain || []).length) || this.pt > 3.6) this.rolled(); }
+    if (this.phase === 'rest' && this.pt > (this.game ? 1.4 : 1)) this.next();
   }
   rolled() {
     const k = this.pins.filter(p => !p.up).length, F = this.fr[this.fi], full = this.rack === 10, strike = full && k === 10, spare = !full && k === this.rack && k > 0;
@@ -8008,19 +8035,36 @@ class PinBowl extends EventBase {
   // what comes next: second ball, next frame, the 10th frame bonus, or the end
   next() {
     const F = this.fr[this.fi];
-    if (this.fi < 9) { if (F[0] === 10 || F.length === 2) { this.fi++; this.fr.push([]); this.mk.push([]); this.setPins(); } else this.standing(); this.setPhase('aim'); return; }
+    if (this.fi < 9) { if (F[0] === 10 || F.length === 2) { this.fi++; this.fr.push([]); this.mk.push([]); this.setPins(); } else this.standing(); this.setPhase('aim'); this.ask(); return; }
     const n = F.length, bonus = F[0] === 10 || n >= 2 && F[0] + F[1] >= 10;
     if (n === 3 || n === 2 && !bonus) { const tot = PinBowl.total(this.fr); this.score = tot[tot.length - 1] || 0; this.setPhase('done'); Sound.sfx('fanfare'); return; }
     if (n === 1) { if (F[0] === 10) this.setPins(); else this.standing(); }
     else { if (F[0] === 10 && F[1] < 10) this.standing(); else this.setPins(); }
     this.setPhase('aim');
   }
-  knock(p, pow) { if (!p.up) return; p.up = false; Sound.sfx('thwack'); FX.hit(1); for (const q of this.pins) if (q.up && q.y < p.y && Math.abs(q.x - p.x) < 60 && p.y - q.y < 34 && Math.random() < 0.45 + 0.5 * pow) setTimeout(() => this.knock(q, pow * 0.9), 70); }
-  press() { if (this.phase === 'ready') { this.go(); return; } if (this.phase === 'aim') { this.setPhase('power'); Sound.sfx('tick'); } else if (this.phase === 'power') { const v = 330 + 330 * (1 - Math.abs(this.p - 0.8) / 0.8); this.rack = this.pins.length; this.ball = { x: 480, y: 500, v, vx: Math.tan(this.a) * v * 0.5, curve: (this.p - 0.8) * 60 }; Sound.sfx('oar'); this.setPhase('roll'); } }
+  knock(p, pow) { if (!p.up) return; p.up = false; Sound.sfx('thwack'); FX.hit(1); for (const q of this.pins) if (q.up && q.y < p.y && Math.abs(q.x - p.x) < 60 && p.y - q.y < 34 && Math.random() < 0.45 + 0.5 * pow) (this.chain = this.chain || []).push({ q, pow: pow * 0.9, at: this.t + 0.07 }); }
+  /* falling pins knock the ones behind them a moment later (game time, so pausing or speed can't skip it) */
+  chainStep() { const c = this.chain || []; if (!c.length) return; this.chain = []; for (const e of c) { if (e.at <= this.t) this.knock(e.q, e.pow); else this.chain.push(e); } }
+  /* SPACE three times: aim, power, spin. Spin meter: middle = the right hook into the pocket,
+     left = too much spin (hooks past the pocket to the left), right = not enough (drifts right of the aim) */
+  press() {
+    if (this.phase === 'ready') { this.go(); return; }
+    if (this.phase === 'aim') { this.setPhase('power'); Sound.sfx('tick'); }
+    else if (this.phase === 'power') { this.setPhase('spin'); Sound.sfx('tick'); }
+    else if (this.phase === 'spin') {
+      const v = 330 + 330 * (1 - Math.abs(this.p - 0.8) / 0.8), s = this.s, t = 400 / v; this.rack = this.pins.length;
+      const miss = Math.abs(s) < 0.1 ? 0 : s < 0 ? (s + 0.1) * 170 : (s - 0.1) * 150; /* how far from the aim it ends up at the pins, in px */
+      const hook = s < 0 ? 1 : 0.35;
+      this.ball = { x: 480, y: 500, v, vx: Math.tan(this.a) * v * 0.5 + miss * (1 - hook) / t, curve: 2 * miss * hook / (t * t) };
+      this.spinTxt = Math.abs(s) < 0.1 ? 'PERFECT SPIN' : s < 0 ? (s < -0.5 ? 'WAY TOO MUCH SPIN' : 'TOO MUCH SPIN') : (s > 0.5 ? 'NO SPIN' : 'NOT ENOUGH SPIN');
+      this.msg(this.spinTxt, Math.abs(s) < 0.1 ? '#7ad17a' : '#ffcf8a'); Sound.sfx('oar'); this.setPhase('roll');
+    }
+  }
   key(e) { if (this.ended) return false; if (e.key === ' ' || e.key === 'Enter') { if (!e.repeat) this.press(); return true; } return false; }
   click() { this.press(); }
-  demo(dt, skill, key) { const left = this.pins.filter(p => p.up), tx = left.length && left.length < 10 ? U.clamp((left.reduce((a, p) => a + p.x, 0) / left.length - 480) / 388, -0.16, 0.16) : 0.04; if (this.phase === 'aim' && Math.abs(Math.tan(this.a) * 0.5 - tx) < 0.03 && this.pt > 0.3) key(' '); else if (this.phase === 'power' && Math.abs(this.p - 0.8) < 0.06) key(' '); }
-  done() { const v = this.score, m = this.medal(v, [170, 130, 95]); const st = this.fr.flat().filter((x, i, r) => x === 10).length; this.finish({ value: v, medal: m, extra: { detail: `${st} strikes` }, title: 'BOWLING', points: 0, lines: [['Score', `${v} / 300`], ['Frames', PinBowl.total(this.fr).join(' · ')], ['Medal line', 'Gold 170 · Silver 130 · Bronze 95']] }); }
+  demo(dt, skill, key) { const left = this.pins.filter(p => p.up), tx = left.length && left.length < 10 ? U.clamp((left.reduce((a, p) => a + p.x, 0) / left.length - 480) / 388, -0.16, 0.16) : 0.04; if (this.phase === 'aim' && Math.abs(Math.tan(this.a) * 0.5 - tx) < 0.03 && this.pt > 0.3) key(' '); else if (this.phase === 'power' && Math.abs(this.p - 0.8) < 0.06) key(' '); else if (this.phase === 'spin' && Math.abs(this.s) < 0.06 + (1 - skill) * 0.5) key(' '); }
+  static LINES(game) { return game ? [160, 120, 90] : [150, 110, 80]; }
+  done() { const v = this.score, L = PinBowl.LINES(this.game), m = this.medal(v, L); const st = this.fr.flat().filter(x => x === 10).length; this.finish({ value: v, medal: m, extra: { detail: `${st} strikes`, correct: this.game ? undefined : this.right }, title: 'BOWLING', points: 0, lines: [['Score', `${v} / 300`], ['Frames', PinBowl.total(this.fr).join(' · ')]].concat(this.game ? [] : [['Questions', `${this.right} / 10 right`]]).concat([['Medal line', `Gold ${L[0]} · Silver ${L[1]} · Bronze ${L[2]}`]]) }); }
   // the scorecard: 10 boxes with each ball (X strike, / spare, - miss) and the running total
   card(ctx) {
     const x0 = 14, w = 62, y = 10, tot = PinBowl.total(this.fr);
@@ -8039,8 +8083,296 @@ class PinBowl extends EventBase {
     if (this.ball) { const k = U.lerp(0.5, 1, this.ball.y / 500); ctx.fillStyle = '#3a3a3a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(this.ball.x, this.ball.y, 24 * k, 0, 7); ctx.fill(); ctx.stroke(); } else { Avatar.drawFront(ctx, this.av, 480, 556, 0.8, { back: true }); ctx.fillStyle = '#3a3a3a'; ctx.beginPath(); ctx.arc(520, 516, 18, 0, 7); ctx.fill(); }
     if (this.phase === 'aim' || this.phase === 'power') { ctx.strokeStyle = '#FFC700'; ctx.lineWidth = 4; ctx.setLineDash([12, 10]); ctx.beginPath(); ctx.moveTo(480, 470); ctx.lineTo(480 + Math.tan(this.a) * 300 * 0.5, 170); ctx.stroke(); ctx.setLineDash([]); }
     if (this.phase === 'power') { Gfx.hudBox(ctx, 60, 140, 70, 290); ctx.fillStyle = '#333'; ctx.fillRect(75, 155, 40, 260); ctx.fillStyle = '#4ccf4c'; ctx.fillRect(75, 155 + 260 * 0.14, 40, 260 * 0.12); ctx.fillStyle = '#fff'; ctx.fillRect(68, 155 + 260 * (1 - this.p) - 3, 54, 6); }
+    if (this.phase === 'spin') {
+      const x0 = 300, w = 360, y = 470; Gfx.hudBox(ctx, x0 - 14, y - 34, w + 28, 74); Gfx.text(ctx, 'SPIN', 480, y - 20, { size: 13, color: '#fff' });
+      const gr = ctx.createLinearGradient(x0, 0, x0 + w, 0); gr.addColorStop(0, '#e8402c'); gr.addColorStop(0.42, '#f0b030'); gr.addColorStop(0.5, '#4ccf4c'); gr.addColorStop(0.58, '#f0b030'); gr.addColorStop(1, '#3a8ae0'); ctx.fillStyle = gr; ctx.fillRect(x0, y - 8, w, 18);
+      ctx.fillStyle = '#4ccf4c'; ctx.fillRect(480 - w * 0.05, y - 12, w * 0.1, 26); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.strokeRect(480 - w * 0.05, y - 12, w * 0.1, 26);
+      Gfx.text(ctx, 'TOO MUCH', x0 + 34, y + 26, { size: 10, color: '#ffb0a0' }); Gfx.text(ctx, 'NOT ENOUGH', x0 + w - 40, y + 26, { size: 10, color: '#a8d0ff' });
+      const mx = 480 + this.s * w / 2; ctx.fillStyle = '#fff'; ctx.fillRect(mx - 3, y - 16, 6, 34); ctx.strokeStyle = '#141414'; ctx.lineWidth = 1.5; ctx.strokeRect(mx - 3, y - 16, 6, 34);
+    }
     this.card(ctx); Gfx.hudBox(ctx, 724, 12, 224, 50); Gfx.text(ctx, `${this.score} · FRAME ${Math.min(10, this.fi + 1)}${this.fr[this.fi] && this.fr[this.fi].length && this.fi < 9 ? ' · BALL 2' : ''}`, 836, 37, { size: 17, color: '#FFC700' }); this.msgs.draw(ctx);
-    if (this.phase === 'ready') this.readyBanner(ctx, 'BOWLING · 10 FRAMES', 'SPACE sets the aim, SPACE again sets the power'); if (this.phase === 'done') Gfx.banner(ctx, `${this.score}`, 480, 260, { size: 60 });
+    if (this.phase === 'ready') this.readyBanner(ctx, 'BOWLING · 10 FRAMES', this.game ? 'SPACE three times: aim, power, then spin' : 'Answer before each frame · then SPACE: aim, power, spin'); if (this.phase === 'done') Gfx.banner(ctx, `${this.score}`, 480, 260, { size: 60 });
+  }
+}
+
+</script>
+<script>/* js/pingpong.js */
+// Ping Pong: first person behind your paddle. The ball comes at one of 4 zones; hit that zone's button right as it arrives.
+// Zones: 0 top-left · 1 bottom-left · 2 top-right · 3 bottom-right.
+// Buttons (all work): arrows ▲ ◀ ▶ ▼ · symbols △ □ ○ ✕ · L1 L2 R1 R2 · keys Q A P L (see pad.js).
+// Study mode: the game freezes the moment the rival hits, the answers sit on the zones (same buttons),
+// then the ball flies to the right answer: right = you smash it back for the point, wrong = it gets past you.
+// Also used by Home Run Derby (js/hrderby.js) for the zone buttons and labels.
+const Zones = {
+  KEY: { ArrowUp: 0, q: 0, Q: 0, ArrowLeft: 1, a: 1, A: 1, ArrowRight: 2, p: 2, P: 2, ArrowDown: 3, l: 3, L: 3 },
+  // quiz answers: ▲ ◀ ▶ ▼ are choices 0-3, so answer i = zone i. True/false: ◀ / ▶.
+  ALIAS: { q: 'ArrowUp', Q: 'ArrowUp', a: 'ArrowLeft', A: 'ArrowLeft', p: 'ArrowRight', P: 'ArrowRight', l: 'ArrowDown', L: 'ArrowDown' },
+  LABEL: [['▲', '△', 'L1', 'Q'], ['◀', '□', 'L2', 'A'], ['▶', '○', 'R1', 'P'], ['▼', '✕', 'R2', 'L']],
+  NAME: ['TOP LEFT', 'BOTTOM LEFT', 'TOP RIGHT', 'BOTTOM RIGHT'],
+  ofAnswer(q) { const n = q.choices.length; if (n === 2) return q.answer === 0 ? 1 : 2; if (n > 4) return q.answer % 4; return q.answer; },
+  // a zone box with its buttons written in it
+  draw(ctx, z, x, y, w, h, on, alpha) {
+    ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha;
+    ctx.fillStyle = on ? 'rgba(255,199,0,.22)' : 'rgba(255,255,255,.07)'; ctx.strokeStyle = on ? '#FFC700' : 'rgba(255,255,255,.35)'; ctx.lineWidth = on ? 3 : 1.5;
+    Gfx.roundRect(ctx, x - w / 2, y - h / 2, w, h, 14); ctx.fill(); ctx.stroke();
+    const L = Zones.LABEL[z]; Gfx.text(ctx, L.join('  '), x, y + h / 2 - 12, { size: 12, color: on ? '#FFE08A' : 'rgba(255,255,255,.65)', lw: 3 });
+    ctx.restore();
+  }
+};
+
+class PingPong extends EventBase {
+  start() {
+    this.baseStart(); this.msgs = new MsgStack(480, 150, { max: 2, size: 24 });
+    this.foe = this.rivals(1)[0]; this.me = 0; this.them = 0; this.n = 0; this.right = 0; this.hits = 0; this.best = 0; this.rally = 0;
+    const d = this.game ? Rules.diff : 1; this.d = d; this.D0 = [0.95, 0.8, 0.68][d]; this.Dmin = [0.45, 0.38, 0.3][d]; this.D = this.D0;
+    this.ball = null; this.pad = { z: -1, t: 9 }; this.foeX = 0; this.foeSwing = 9; this.flash = 0;
+    this.target = this.game ? 11 : 10; this.lives = 3;
+  }
+  go() { this.serve(); Sound.sfx('go'); }
+  // ---------- 3D-ish table: z 0 = your end, 1 = the rival's end; h = height above the table ----------
+  P(x, z, h) { const s = 1 / (1 + 2.2 * z); return { x: 480 + x * 420 * s, y: 150 + 330 * s - (h || 0) * 300 * s, s }; }
+  zone(z) { return { x: z < 2 ? -0.42 : 0.42, h: z % 2 ? 0.25 : 0.6 }; }
+  zoneBox(z) { const w = this.zone(z), p = this.P(w.x, -0.05, w.h); return { x: p.x, y: p.y, w: 176, h: 104 }; }
+  serve() { this.setPhase('serve'); this.ball = null; this.rally = 0; this.D = this.D0; this.foeSwing = 0; this.foeX = U.rand(-0.3, 0.3); }
+  // the rival hits: the ball heads for one of your zones
+  incoming() {
+    const z = U.randInt(0, 3), w = this.zone(z);
+    this.ball = { dir: 'in', z, t: 0, D: this.D, x0: this.foeX, h0: 0.45, x1: w.x, h1: w.h }; this.pressed = false; Sound.sfx('thwack');
+    if (!this.game) { this.ball.D = 0.55; this.setPhase('ask'); this.ask(); return; }
+    this.setPhase('in');
+  }
+  ask() {
+    this.n++;
+    Quiz.ask({ label: `Point ${this.n} / ${this.target}`, alias: Zones.ALIAS, live: true, onAnswer: () => { }, onPick: r => {
+      const z = r.q ? Zones.ofAnswer(r.q) : U.randInt(0, 3), w = this.zone(z); Object.assign(this.ball, { z, x1: w.x, h1: w.h, t: 0, auto: r.correct });
+      if (r.correct) this.right++; this.setPhase('in');
+    } });
+  }
+  bpos(b) {
+    const u = U.clamp(b.t / b.D, 0, 1.25), ub = b.dir === 'in' ? 0.6 : 0.45;
+    const z = b.dir === 'in' ? U.lerp(1.05, -0.05, u) : U.lerp(-0.05, 1.05, u), x = U.lerp(b.x0, b.x1, u);
+    const h = u < ub ? U.lerp(b.h0, 0, u / ub) + 0.22 * Math.sin(Math.PI * u / ub) : U.lerp(0, b.h1, (u - ub) / (1 - ub)) + 0.28 * Math.sin(Math.PI * Math.min(1, (u - ub) / (1 - ub)));
+    return { x, z, h, u };
+  }
+  // you pressed a zone button
+  hit(z) {
+    if (this.phase === 'ready') { this.go(); return; }
+    if (this.phase !== 'in' || !this.ball || this.ball.dir !== 'in' || this.pressed || this.ball.auto != null) return;
+    this.pressed = true; this.pad = { z, t: 0 }; const b = this.ball, e = b.t - b.D;
+    if (z !== b.z || e < -0.15) { this.msg(z !== b.z ? 'Wrong side!' : 'Too early!', '#ff8a8a'); this.whiff = true; return; }
+    this.retn(Math.abs(e) < 0.06 ? 'perfect' : 'good');
+  }
+  retn(q) {
+    const b = this.ball; this.hits++; this.rally++; this.best = Math.max(this.best, this.rally); Sound.sfx('thwack'); FX.hit(q === 'perfect' ? 2 : 1);
+    this.msg(q === 'perfect' ? 'PERFECT!' : 'GOOD', q === 'perfect' ? '#FFC700' : '#fff', q === 'perfect'); this.flash = q === 'perfect' ? 0.25 : 0;
+    const smash = q === 'smash' || q === 'perfect';
+    this.ball = { dir: 'out', z: b.z, t: 0, D: Math.max(0.32, this.D * (smash ? 0.6 : 0.8)), x0: b.x1, h0: b.h1, x1: U.rand(-0.85, 0.85), h1: 0.45, q }; this.setPhase('out');
+  }
+  point(mine, why) {
+    if (mine) this.me++; else this.them++; this.ball = null; this.whiff = false;
+    if (this.rallyMode) { if (!mine) { this.lives--; this.msg(this.lives > 0 ? `Missed! ${this.lives} left` : 'Rally over!', '#ff8a8a', true); } }
+    else { this.msg(why || (mine ? 'Your point!' : 'Their point'), mine ? '#7ad17a' : '#ff8a8a', true); if (mine) Sound.cheer(this.rally >= 6 ? 3 : 2); else Sound.sfx('wrong'); }
+    this.setPhase('point');
+  }
+  over() { return this.rallyMode ? this.lives <= 0 : this.game ? this.me >= this.target || this.them >= this.target : this.n >= this.target; }
+  update(dt) {
+    this.t += dt; this.pt += dt; this.msgs.update(dt); this.pad.t += dt; this.foeSwing += dt; this.flash = Math.max(0, this.flash - dt);
+    if (this.ended) return; const P = this.phase;
+    if (P === 'ready' || P === 'ask') return;
+    if (P === 'done') { if (this.pt > 2) this.done(); return; }
+    if (P === 'point') { if (this.pt > (this.game ? 0.9 : 0.55) && !Quiz.holding) { if (this.over()) { this.setPhase('done'); Sound.sfx('fanfare'); } else this.serve(); } return; }
+    if (P === 'serve') { if (this.pt > (this.game ? 0.55 : 0.3)) this.incoming(); return; }
+    const b = this.ball; if (!b) return; b.t += dt;
+    if (P === 'in') {
+      if (b.auto != null && b.t >= b.D - 0.04 && !this.pressed) { this.pressed = true; if (b.auto) { this.pad = { z: b.z, t: 0 }; this.retn('smash'); } else { this.pad = { z: (b.z + U.randInt(1, 3)) % 4, t: 0 }; } return; }
+      if (b.t > b.D + 0.14) this.point(false, b.auto === false ? 'It got past you' : this.whiff ? 'Missed it!' : 'Too slow!');
+    } else if (P === 'out') {
+      if (b.t >= b.D) {
+        if (!this.game) { this.point(true, 'Smashed it!'); return; }
+        const miss = this.rallyMode ? 0 : [0.14, 0.09, 0.06][this.d] + (b.q === 'perfect' ? 0.22 : 0.04) + this.rally * 0.012;
+        if (Math.random() < miss) { this.point(true, b.q === 'perfect' ? 'Winner!' : 'They missed!'); return; }
+        this.foeX = b.x1; this.foeSwing = 0; this.D = Math.max(this.Dmin, this.D * (this.rallyMode ? 0.95 : 0.93)); this.incoming();
+      }
+    }
+  }
+  key(e) {
+    if (this.ended) return false;
+    if (this.phase === 'ready' && (e.key === ' ' || e.key === 'Enter')) { this.go(); return true; }
+    const z = Zones.KEY[e.key]; if (z == null) return false; if (!e.repeat) this.hit(z); return true;
+  }
+  click(x, y) { if (this.phase === 'ready') { this.go(); return; } this.hit((x < 480 ? 0 : 2) + (y > 380 ? 1 : 0)); }
+  demo(dt, skill, key) { const b = this.ball; if (this.phase === 'in' && b && b.dir === 'in' && !this.pressed && b.t >= b.D - 0.02 - (1 - skill) * 0.2) key(['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown'][Math.random() < 0.9 + skill * 0.1 ? b.z : U.randInt(0, 3)]); }
+  static LINES(game) { return game ? [6, 3, 1] : [8, 4, 2]; }
+  done() {
+    const v = this.me - this.them, L = PingPong.LINES(this.game), m = this.medal(v, L);
+    this.finish({ value: v, medal: m, extra: { detail: `${this.me}-${this.them}`, correct: this.game ? undefined : this.right }, title: 'PING PONG', points: 0, field: Grand.active && this.foe.country ? [{ code: this.foe.country, value: -v }] : [],
+      lines: [['Score', `${this.me} - ${this.them}`], this.game ? ['Longest rally', `${this.best} hits`] : ['Questions', `${this.right} / ${this.n} right`], ['Medal line', `Gold +${L[0]} · Silver +${L[1]} · Bronze +${L[2]}`]] });
+  }
+  // ---------- drawing ----------
+  draw(ctx) {
+    const W = 960, H = 560;
+    // arena: dark hall, lights, crowd
+    const g = ctx.createLinearGradient(0, 0, 0, 300); g.addColorStop(0, '#120c26'); g.addColorStop(1, '#2c1f55'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) { const x = 100 + i * 190; const sp = ctx.createRadialGradient(x, 0, 4, x, 40, 160); sp.addColorStop(0, 'rgba(255,240,200,.28)'); sp.addColorStop(1, 'rgba(255,240,200,0)'); ctx.fillStyle = sp; ctx.fillRect(x - 160, 0, 320, 220); }
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 34; i++) { const x = 12 + i * 28 + (r % 2) * 14, y = 120 + r * 26 + Math.sin(this.t * 6 + i * 1.3 + r) * (this.phase === 'point' ? 3 : 0.8); ctx.fillStyle = ['#3d2f6a', '#4a3a7d', '#35295e', '#56478a'][(i + r) % 4]; ctx.beginPath(); ctx.arc(x, y, 9, 0, 7); ctx.fill(); ctx.fillRect(x - 9, y + 6, 18, 14); }
+    ctx.fillStyle = '#1d1640'; ctx.fillRect(0, 214, W, 40); ctx.fillStyle = '#FFC700'; ctx.fillRect(0, 214, W, 3);
+    ctx.fillStyle = '#3a2f66'; ctx.fillRect(0, 254, W, H - 254);
+    // rival behind the far end
+    const fx = this.P(this.foeX, 1.22, 0).x; Avatar.drawFront(ctx, this.foe, fx, this.P(0, 1.22, 0).y + 6, 0.9, { armR: this.foeSwing < 0.25 ? 2.2 - this.foeSwing * 6 : 0.7, t: this.t });
+    const fp = this.P(this.foeX + 0.18, 1.12, 0.42); ctx.fillStyle = '#d23a2a'; ctx.beginPath(); ctx.ellipse(fp.x, fp.y, 8, 9, 0.3, 0, 7); ctx.fill(); ctx.fillStyle = '#6b4a2a'; ctx.fillRect(fp.x - 1.5, fp.y + 7, 3, 7);
+    // table
+    const c = [this.P(-1, 1, 0), this.P(1, 1, 0), this.P(1, 0, 0), this.P(-1, 0, 0)];
+    ctx.fillStyle = '#16233a'; ctx.beginPath(); ctx.moveTo(c[3].x, c[3].y); ctx.lineTo(c[2].x, c[2].y); ctx.lineTo(c[2].x, c[2].y + 22); ctx.lineTo(c[3].x, c[3].y + 22); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1f5f8a'; ctx.beginPath(); c.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#f4f4f4'; ctx.lineWidth = 3; ctx.stroke(); const m0 = this.P(0, 1, 0), m1 = this.P(0, 0, 0); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(m0.x, m0.y); ctx.lineTo(m1.x, m1.y); ctx.stroke();
+    // net
+    const n0 = this.P(-1.08, 0.5, 0), n1 = this.P(1.08, 0.5, 0), nh = 0.16 * 300 * n0.s; ctx.fillStyle = 'rgba(240,240,240,.35)'; ctx.fillRect(n0.x, n0.y - nh, n1.x - n0.x, nh); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 0.8; for (let x = n0.x; x < n1.x; x += 6) { ctx.beginPath(); ctx.moveTo(x, n0.y - nh); ctx.lineTo(x, n0.y); ctx.stroke(); } ctx.fillStyle = '#fff'; ctx.fillRect(n0.x, n0.y - nh - 2, n1.x - n0.x, 3);
+    // ball behind the net first, then zones, then ball in front
+    const b = this.ball, bp = b && this.bpos(b), drawBall = () => { if (!bp) return; const sh = this.P(bp.x, bp.z, 0), p = this.P(bp.x, bp.z, bp.h); if (bp.z >= 0 && bp.z <= 1) { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.beginPath(); ctx.ellipse(sh.x, sh.y, 11 * sh.s, 4 * sh.s, 0, 0, 7); ctx.fill(); } ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#ff9a3a'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(3, 15 * p.s), 0, 7); ctx.fill(); ctx.stroke(); };
+    if (bp && bp.z > 0.5) drawBall();
+    const tgt = b && b.dir === 'in' && this.phase === 'in' ? b.z : -1;
+    /* game mode: the quarter of the screen the ball is heading to lights up the moment they hit it, brightest in its corner */
+    if (this.game && tgt >= 0) { const u = U.clamp(b.t / b.D, 0, 1), cx = tgt < 2 ? 0 : W, cy = tgt % 2 ? H : 0, k = 0.28 + 0.4 * u + 0.08 * Math.sin(this.t * 30);
+      ctx.save(); ctx.beginPath(); ctx.rect(tgt < 2 ? 0 : W / 2, tgt % 2 ? H / 2 : 0, W / 2, H / 2); ctx.clip(); const rg = ctx.createRadialGradient(cx, cy, 10, cx, cy, 560); rg.addColorStop(0, `rgba(255,199,0,${k})`); rg.addColorStop(0.55, `rgba(255,120,0,${k * 0.35})`); rg.addColorStop(1, 'rgba(255,120,0,0)'); ctx.fillStyle = rg; ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = `rgba(255,220,120,${0.5 + 0.4 * u})`; ctx.lineWidth = 4; ctx.strokeRect(tgt < 2 ? 2 : W / 2, tgt % 2 ? H / 2 : 2, W / 2 - 2, H / 2 - 2); ctx.restore(); }
+    for (let z = 0; z < 4; z++) { const q = this.zoneBox(z); Zones.draw(ctx, z, q.x, q.y, q.w, q.h, z === tgt && (this.game || b.t > 0.05), this.phase === 'ask' ? 0.5 : 1); }
+    if (tgt >= 0 && this.game) { const q = this.zoneBox(tgt), u = U.clamp(b.t / b.D, 0, 1), R = 18 + (1 - u) * 70; ctx.strokeStyle = u > 0.9 ? '#7aff7a' : '#FFC700'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(q.x, q.y - 6, R, 0, 7); ctx.stroke(); }
+    if (bp && bp.z <= 0.5) drawBall();
+    // your paddle
+    const pz = this.pad.z, sw = this.pad.t < 0.22 ? 1 - this.pad.t / 0.22 : 0, home = { x: 760, y: 500 };
+    const at = pz >= 0 && this.pad.t < 0.5 ? this.zoneBox(pz) : null, px = at ? U.lerp(home.x, at.x, Math.min(1, this.pad.t / 0.08)) : home.x, py = at ? U.lerp(home.y, at.y, Math.min(1, this.pad.t / 0.08)) : home.y + Math.sin(this.t * 2) * 3;
+    ctx.save(); ctx.translate(px, py); ctx.rotate(-0.4 + sw * 0.9); ctx.fillStyle = '#7a4a22'; Gfx.roundRect(ctx, -8, 26, 16, 54, 6); ctx.fill(); ctx.fillStyle = '#c8102e'; ctx.beginPath(); ctx.ellipse(0, 0, 40, 44, 0, 0, 7); ctx.fill(); ctx.strokeStyle = '#141414'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+    if (this.flash > 0) { ctx.fillStyle = `rgba(255,240,180,${this.flash})`; ctx.fillRect(0, 0, W, H); }
+    // score
+    Gfx.hudBox(ctx, 330, 10, 300, 48);
+    if (this.rallyMode) Gfx.text(ctx, `RALLY ${this.hits}  ·  ${'♥'.repeat(Math.max(0, this.lives))}`, 480, 34, { size: 20, color: '#FFC700' });
+    else Gfx.text(ctx, `YOU ${this.me}  –  ${this.them} ${String(this.foe.name || 'RIVAL').toUpperCase().slice(0, 10)}`, 480, 34, { size: 19, color: '#FFC700' });
+    if (!this.game) Gfx.text(ctx, `Point ${Math.min(this.n, this.target)} / ${this.target}`, 480, 70, { size: 13, color: '#E8E3D3' });
+    else if (this.rally >= 3 && this.phase !== 'point') Gfx.text(ctx, `${this.rally} hit rally`, 480, 70, { size: 14, color: '#ffcf8a' });
+    this.msgs.draw(ctx);
+    if (this.phase === 'ready') this.readyBanner(ctx, this.rallyMode ? 'PING PONG RALLY' : 'PING PONG', this.game ? 'Hit the zone the ball comes to, right as it gets there' : 'Pick the answer: the ball goes to the right one');
+    if (this.phase === 'done') Gfx.banner(ctx, this.rallyMode ? `${this.hits} HITS` : `${this.me} - ${this.them}`, 480, 270, { size: 56 });
+  }
+}
+
+// Mini game: endless rally. It keeps speeding up; 3 misses and it's over.
+class PongRally extends PingPong {
+  start() { super.start(); this.rallyMode = true; this.game = true; this.D0 = 1.0; this.Dmin = 0.3; this.D = this.D0; }
+  serve() { if (this.hits === 0 || this.phase !== 'point') { super.serve(); return; } this.setPhase('serve'); this.ball = null; this.foeSwing = 0; this.D = Math.max(this.Dmin, this.D * 1.08); }
+  done() { const v = this.hits, m = this.medal(v, [60, 40, 25]); this.finish({ value: v, medal: m, extra: { detail: `best rally ${this.best}` }, title: 'PING PONG RALLY', points: 0, lines: [['Hits', `${v}`], ['Longest rally', `${this.best}`], ['Medal line', 'Gold 60 · Silver 40 · Bronze 25']] }); }
+}
+
+</script>
+<script>/* js/hrderby.js */
+// Home Run Derby: first person at the plate. Each pitch comes to one of 4 corners of the strike zone;
+// swing with that corner's button (same buttons as Ping Pong, see Zones in js/pingpong.js) right as it arrives.
+// Game mode: 10 outs (anything but a homer is an out). Most homers wins.
+// Study mode: the pitch freezes as it leaves the pitcher's hand, the answers sit on the corners,
+// then the ball comes to the right answer: right = a homer, wrong = a swing and a miss. 10 pitches.
+class HRDerby extends EventBase {
+  start() {
+    this.baseStart(); this.msgs = new MsgStack(480, 120, { max: 2, size: 26 });
+    this.pitcher = this.rivals(1)[0]; this.hr = 0; this.outs = 0; this.n = 0; this.right = 0; this.long = 0; this.feet = 0;
+    this.d = this.game ? Rules.diff : 1; this.ball = null; this.bat = { t: 9, z: 3 }; this.fly = null; this.fw = [];
+    this.MAXOUT = 10; this.MAXP = 30; this.target = 10;
+  }
+  go() { this.next(); Sound.sfx('go'); }
+  // strike zone corners at the plate
+  zoneBox(z) { return { x: z < 2 ? 392 : 568, y: z % 2 ? 452 : 352, w: 150, h: 88 }; }
+  next() { this.setPhase('windup'); this.ball = null; this.fly = null; this.swung = false; }
+  pitch() {
+    const z = U.randInt(0, 3), fast = Math.random() < 0.6;
+    this.ball = { z, t: 0, D: this.game ? (fast ? [0.82, 0.7, 0.6][this.d] : [1.0, 0.9, 0.8][this.d]) : 0.55, kind: fast ? 'FASTBALL' : 'CHANGEUP' }; this.n++;
+    if (!this.game) { this.setPhase('ask'); Quiz.ask({ label: `Pitch ${this.n} / ${this.target}`, alias: Zones.ALIAS, live: true, onAnswer: () => { }, onPick: r => { const z = r.q ? Zones.ofAnswer(r.q) : U.randInt(0, 3); Object.assign(this.ball, { z, t: 0, auto: r.correct }); if (r.correct) this.right++; this.setPhase('pitch'); } }); return; }
+    this.setPhase('pitch');
+  }
+  bpos() { const b = this.ball, u = U.clamp(b.t / b.D, 0, 1.3), q = this.zoneBox(b.z), sx = 492, sy = 238; return { x: U.lerp(sx, q.x, u), y: U.lerp(sy, q.y, u) - Math.sin(Math.PI * Math.min(1, u)) * 26, r: U.lerp(3, 15, Math.min(1, u)), u }; }
+  swing(z) {
+    if (this.phase === 'ready') { this.go(); return; }
+    if (this.phase !== 'pitch' || this.swung || !this.ball || this.ball.auto != null) return;
+    this.swung = true; this.bat = { t: 0, z }; const b = this.ball, e = b.t - b.D;
+    if (z !== b.z) { this.result('miss', 'Wrong corner!'); return; }
+    const a = Math.abs(e);
+    if (a < 0.045) this.result('hr', null, U.randInt(420, 485));
+    else if (a < 0.09) { if (Math.random() < 0.55) this.result('hr', null, U.randInt(365, 415)); else this.result('out', e < 0 ? 'Fly out (a little early)' : 'Fly out (a little late)'); }
+    else if (a < 0.16) this.result('out', e < 0 ? 'Foul, way out front' : 'Grounder, late swing');
+    else this.result('miss', e < 0 ? 'Way too early!' : 'Way too late!');
+  }
+  result(kind, why, ft) {
+    if (kind === 'hr') {
+      this.hr++; this.feet += ft; this.long = Math.max(this.long, ft); Sound.sfx('thwack'); Sound.cheer(ft > 440 ? 3 : 2); FX.hit(2);
+      this.msg(`HOME RUN! ${ft} FT`, '#FFC700', true); this.fly = { t: 0, ft, x: this.zoneBox(this.ball.z).x }; for (let i = 0; i < (ft > 440 ? 3 : 1); i++) this.fw.push({ x: U.rand(200, 760), y: U.rand(50, 140), t: -i * 0.25, c: U.pick(['#FFC700', '#ff5c8a', '#7ad1ff', '#7aff7a']) });
+    } else {
+      if (this.game) this.outs++; if (kind === 'out') Sound.sfx('thwack'); else Sound.sfx('wrong');
+      this.msg(why || 'Strike!', '#ff8a8a'); if (kind === 'out') this.fly = { t: 0, ft: 0, x: this.zoneBox(this.ball.z).x, out: true };
+    }
+    this.setPhase('after');
+  }
+  over() { return this.game ? this.outs >= this.MAXOUT || this.n >= this.MAXP : this.n >= this.target; }
+  update(dt) {
+    this.t += dt; this.pt += dt; this.msgs.update(dt); this.bat.t += dt; for (const f of this.fw) f.t += dt; this.fw = this.fw.filter(f => f.t < 1.2); if (this.fly) this.fly.t += dt;
+    if (this.ended) return; const P = this.phase;
+    if (P === 'ready' || P === 'ask') return;
+    if (P === 'done') { if (this.pt > 2) this.done(); return; }
+    if (P === 'windup') { if (this.pt > (this.game ? 0.75 : 0.35)) this.pitch(); return; }
+    if (P === 'after') { if (this.pt > (this.game ? (this.fly && !this.fly.out ? 1.5 : 0.9) : (this.fly ? 1.1 : 0.7)) && !Quiz.holding) { if (this.over()) { this.setPhase('done'); Sound.sfx('fanfare'); } else this.next(); } return; }
+    if (P === 'pitch') {
+      const b = this.ball; b.t += dt;
+      if (b.auto != null && !this.swung && b.t >= b.D - 0.03) { this.swung = true; if (b.auto) { this.bat = { t: 0, z: b.z }; this.result('hr', null, U.randInt(400, 480)); } else { this.bat = { t: 0, z: (b.z + U.randInt(1, 3)) % 4 }; this.result('miss', 'Swing and a miss!'); } return; }
+      if (b.t > b.D + 0.17 && !this.swung) { this.swung = true; this.result('miss', 'Strike! (no swing)'); }
+    }
+  }
+  key(e) {
+    if (this.ended) return false;
+    if (this.phase === 'ready' && (e.key === ' ' || e.key === 'Enter')) { this.go(); return true; }
+    const z = Zones.KEY[e.key]; if (z == null) return false; if (!e.repeat) this.swing(z); return true;
+  }
+  click(x, y) { if (this.phase === 'ready') { this.go(); return; } this.swing((x < 480 ? 0 : 2) + (y > 402 ? 1 : 0)); }
+  demo(dt, skill, key) { const b = this.ball; if (this.phase === 'pitch' && b && !this.swung && b.t >= b.D - 0.02 - (1 - skill) * 0.15) key(['ArrowUp', 'ArrowLeft', 'ArrowRight', 'ArrowDown'][b.z]); }
+  static LINES(game) { return game ? [8, 5, 3] : [9, 7, 5]; }
+  done() {
+    const v = this.hr, L = HRDerby.LINES(this.game), m = this.medal(v, L);
+    this.finish({ value: v, medal: m, extra: { detail: `longest ${this.long} ft`, correct: this.game ? undefined : this.right }, title: 'HOME RUN DERBY', points: 0,
+      lines: [['Home runs', `${v}`], ['Longest', this.long ? `${this.long} ft` : '-'], this.game ? ['Pitches', `${this.n}`] : ['Questions', `${this.right} / ${this.n} right`], ['Medal line', `Gold ${L[0]} · Silver ${L[1]} · Bronze ${L[2]}`]] });
+  }
+  // ---------- drawing ----------
+  draw(ctx) {
+    const W = 960, H = 560, night = 1;
+    const sky = ctx.createLinearGradient(0, 0, 0, 200); sky.addColorStop(0, '#0d1638'); sky.addColorStop(1, '#2d3f7a'); ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 200);
+    for (const x of [90, 870]) { ctx.fillStyle = '#222838'; ctx.fillRect(x - 4, 20, 8, 110); ctx.fillStyle = '#fff6d8'; ctx.fillRect(x - 30, 14, 60, 18); const lg = ctx.createRadialGradient(x, 24, 4, x, 24, 120); lg.addColorStop(0, 'rgba(255,246,216,.4)'); lg.addColorStop(1, 'rgba(255,246,216,0)'); ctx.fillStyle = lg; ctx.fillRect(x - 120, 0, 240, 150); }
+    // stands + crowd, then the outfield wall
+    ctx.fillStyle = '#26203f'; ctx.beginPath(); ctx.moveTo(0, 90); ctx.quadraticCurveTo(480, 40, 960, 90); ctx.lineTo(960, 190); ctx.lineTo(0, 190); ctx.fill();
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 40; i++) { const x = 8 + i * 24 + (r % 2) * 12, y = 96 + r * 20 - Math.sin(x / 960 * Math.PI) * 26 + (this.fly && !this.fly.out ? Math.sin(this.t * 14 + i) * 3 : 0); ctx.fillStyle = ['#d23a2a', '#4B2E83', '#FFC700', '#e8e3d3', '#2a6fe0'][(i * 7 + r * 3) % 5]; ctx.beginPath(); ctx.arc(x, y, 6, 0, 7); ctx.fill(); }
+    ctx.fillStyle = '#1f5a2e'; ctx.beginPath(); ctx.moveTo(0, 175); ctx.quadraticCurveTo(480, 140, 960, 175); ctx.lineTo(960, 200); ctx.quadraticCurveTo(480, 166, 0, 200); ctx.fill(); ctx.fillStyle = '#FFC700'; ctx.font = 'bold 11px Arial'; ctx.textAlign = 'center'; ctx.fillText('400', 480, 168);
+    // grass with mow stripes, infield dirt, mound, plate
+    const gr = ctx.createLinearGradient(0, 190, 0, H); gr.addColorStop(0, '#2f7a3a'); gr.addColorStop(1, '#3f9a48'); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(0, 200); ctx.quadraticCurveTo(480, 166, 960, 200); ctx.lineTo(960, H); ctx.lineTo(0, H); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.05)'; for (let i = -6; i < 7; i += 2) { ctx.beginPath(); ctx.moveTo(480 + i * 40, 190); ctx.lineTo(480 + (i + 1) * 40, 190); ctx.lineTo(480 + (i + 1) * 170, H); ctx.lineTo(480 + i * 170, H); ctx.fill(); }
+    ctx.fillStyle = '#b07a46'; ctx.beginPath(); ctx.moveTo(480, 222); ctx.lineTo(790, 360); ctx.lineTo(480, 560); ctx.lineTo(170, 360); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#3f9a48'; ctx.beginPath(); ctx.moveTo(480, 258); ctx.lineTo(700, 362); ctx.lineTo(480, 500); ctx.lineTo(260, 362); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; for (const [x, y] of [[480, 224], [784, 360], [176, 360]]) ctx.fillRect(x - 6, y - 4, 12, 8);
+    ctx.fillStyle = '#b8824e'; ctx.beginPath(); ctx.ellipse(480, 272, 46, 13, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#f4f4f4'; ctx.fillRect(472, 268, 16, 3);
+    // pitcher on the mound: wind up, then the throw
+    const P = this.phase, wu = P === 'windup' ? Math.min(1, this.pt / (this.game ? 0.75 : 0.35)) : 0, thrown = P === 'pitch' || P === 'after' || P === 'ask';
+    Avatar.drawFront(ctx, this.pitcher, 480, 276, 0.72, { armR: P === 'windup' ? 0.4 + wu * 2.4 : thrown ? (P === 'ask' ? 2.6 : 0.6) : 0.3, armL: P === 'windup' ? 0.3 + wu * 0.8 : 0.3, t: this.t, lean: P === 'windup' ? -0.1 * wu : 0.08 });
+    ctx.fillStyle = '#f4f4f4'; ctx.beginPath(); ctx.moveTo(452, 548); ctx.lineTo(508, 548); ctx.lineTo(508, 538); ctx.lineTo(480, 528); ctx.lineTo(452, 538); ctx.closePath(); ctx.fill();
+    // strike zone corners
+    const tgt = this.game && P === 'pitch' && this.ball ? this.ball.z : -1;
+    for (let z = 0; z < 4; z++) { const q = this.zoneBox(z); Zones.draw(ctx, z, q.x, q.y, q.w, q.h, z === tgt && this.ball.t > this.ball.D * 0.35, P === 'ask' ? 0.55 : 0.9); }
+    // the ball
+    if (this.ball && (P === 'pitch' || P === 'ask' || (P === 'after' && !this.fly))) { const p = this.bpos(); if (P !== 'after' || p.u < 1.2) { ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d23a2a'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill(); ctx.stroke(); if (this.game && P === 'pitch') { const q = this.zoneBox(this.ball.z), u = Math.min(1, p.u); ctx.strokeStyle = u > 0.9 ? '#7aff7a' : 'rgba(255,199,0,.8)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(q.x, q.y - 4, 16 + (1 - u) * 60, 0, 7); ctx.stroke(); } } }
+    // ball off the bat
+    if (this.fly) { const f = this.fly, u = Math.min(1, f.t / (f.out ? 0.8 : 1.2)); if (u < 1) { const x = U.lerp(f.x, f.out ? f.x + 120 : 480 + (f.x - 480) * 0.6, u), y = f.out ? U.lerp(420, 300, u) - Math.sin(Math.PI * u) * 120 : U.lerp(420, 120, u) - Math.sin(Math.PI * u) * 180; ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(x, y, U.lerp(13, 3, u), 0, 7); ctx.fill(); } }
+    for (const f of this.fw) if (f.t > 0) { for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, r = f.t * 70; ctx.fillStyle = f.c; ctx.globalAlpha = Math.max(0, 1 - f.t / 1.2); ctx.beginPath(); ctx.arc(f.x + Math.cos(a) * r, f.y + Math.sin(a) * r + f.t * f.t * 20, 3, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+    // your bat (first person)
+    const sw = this.bat.t < 0.25 ? this.bat.t / 0.25 : 1, swinging = this.bat.t < 0.6, zy = this.zoneBox(this.bat.z).y;
+    ctx.save(); ctx.translate(820, 560); ctx.rotate(swinging ? -2.4 - sw * 1.9 + (zy > 400 ? 0.25 : 0) : -2.5 + Math.sin(this.t * 2) * 0.04);
+    const bg = ctx.createLinearGradient(0, -14, 0, 14); bg.addColorStop(0, '#e8c48a'); bg.addColorStop(1, '#a0743e'); ctx.fillStyle = bg; ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(240, -15); ctx.quadraticCurveTo(262, 0, 240, 15); ctx.lineTo(0, 6); ctx.closePath(); ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.4)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.fillStyle = '#141414'; ctx.fillRect(-4, -7, 60, 14); ctx.restore();
+    // scoreboard
+    Gfx.hudBox(ctx, 330, 10, 300, 48); Gfx.text(ctx, this.game ? `HR ${this.hr}   ·   OUTS ${this.outs} / ${this.MAXOUT}` : `HR ${this.hr}   ·   PITCH ${Math.min(this.n, this.target)} / ${this.target}`, 480, 34, { size: 19, color: '#FFC700' });
+    if (this.game && this.ball && P === 'pitch') Gfx.text(ctx, this.ball.kind, 480, 70, { size: 13, color: '#E8E3D3' });
+    this.msgs.draw(ctx);
+    if (P === 'ready') this.readyBanner(ctx, 'HOME RUN DERBY', this.game ? 'Swing with the corner the pitch comes to, right as it gets there · 10 outs' : 'Pick the answer: the pitch comes to the right one');
+    if (P === 'done') Gfx.banner(ctx, `${this.hr} HOME RUN${this.hr === 1 ? '' : 'S'}`, 480, 270, { size: 52 });
   }
 }
 
@@ -8271,7 +8603,7 @@ const Modes = (() => {
 
 // ---------- on-screen buttons for phones and tablets ----------
 const Touch = (() => {
-  const ACT = { surf: [[' ', 'TURBO']], dance: [[' ', 'FREEZE']], hurdles: [[' ', 'JUMP']], hoops: [[' ', 'SHOOT']], penalty: [[' ', 'KICK']], rowing: [[' ', 'PULL']], golf: [[' ', 'PUTT']], tkd: [['ArrowLeft', 'L PUNCH'], ['ArrowUp', 'H PUNCH'], ['ArrowDown', 'L KICK'], ['ArrowRight', 'H KICK']], tennis: [[' ', 'SWING'], ['z', 'LOB'], ['x', 'DROP'], ['c', 'POWER'], ['v', 'SLOW']] };
+  const ACT = { surf: [[' ', 'TURBO']], dance: [[' ', 'FREEZE']], hurdles: [[' ', 'JUMP']], hoops: [[' ', 'SHOOT']], tr_bowl: [[' ', 'SET']], pong: [['ArrowUp', 'TOP L'], ['ArrowLeft', 'BOT L'], ['ArrowRight', 'TOP R'], ['ArrowDown', 'BOT R']], pong_rally: [['ArrowUp', 'TOP L'], ['ArrowLeft', 'BOT L'], ['ArrowRight', 'TOP R'], ['ArrowDown', 'BOT R']], hrd: [['ArrowUp', 'TOP L'], ['ArrowLeft', 'BOT L'], ['ArrowRight', 'TOP R'], ['ArrowDown', 'BOT R']], rowing: [[' ', 'PULL']], golf: [[' ', 'PUTT']], tkd: [['ArrowLeft', 'L PUNCH'], ['ArrowUp', 'H PUNCH'], ['ArrowDown', 'L KICK'], ['ArrowRight', 'H KICK']], tennis: [[' ', 'SWING'], ['z', 'LOB'], ['x', 'DROP'], ['c', 'POWER'], ['v', 'SLOW']] };
   const el = document.createElement('div'); el.id = 'touch'; document.body.appendChild(el); let cur = '', ev = null;
   const want = () => { const t = Settings.get('touch'); return t === 'on' || (t === 'auto' && window.matchMedia && matchMedia('(pointer: coarse)').matches); };
   function press(k, down) { App.pressKey(k, down); }
@@ -8314,7 +8646,7 @@ const App = (() => {
   }
   function frameBody(ts) {
     const raw = Math.min(0.1, (ts - last) / 1000 || 0); last = ts; sdt = sdt ? sdt + (raw - sdt) * 0.3 : raw; const dt = Math.min(0.05, sdt); /* smoothed so uneven frames don't make games jump */
-    const frozen = paused || Quiz.holding; Sound.beatPause(paused || FX.playing);
+    const frozen = paused || (Quiz.holding && !Quiz.holdLive); Sound.beatPause(paused || FX.playing);
     if (game) {
       const gdt = frozen ? 0 : FX.step(dt, Quiz.active || (game.phase === 'rhythm'));
       if (!frozen && gdt > 0) game.update(gdt);
